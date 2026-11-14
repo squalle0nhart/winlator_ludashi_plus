@@ -84,6 +84,7 @@ data class InputControlsModel(
     val profiles: List<InputProfileItem>,
     val selectedProfileId: Int,
     val opacityPercent: Int,
+    val triggerMode: Int,
     val controllers: List<InputControllerItem>
 )
 
@@ -91,6 +92,7 @@ data class InputControlsModel(
 interface InputControlsCallbacks {
     fun onProfileSelected(profileId: Int)
     fun onOpacityChanged(percent: Int)
+    fun onTriggerModeChanged(mode: Int)
     fun onAddProfile()
     fun onEditProfile()
     fun onDuplicateProfile()
@@ -154,6 +156,7 @@ private fun InputControlsScreen(model: InputControlsModel, callbacks: InputContr
                 ) {
                     item { ProfileSection(model, selectedName, callbacks) }
                     item { OpacityCard(model.opacityPercent, callbacks::onOpacityChanged) }
+                    item { TriggerModeCard(model.triggerMode, callbacks::onTriggerModeChanged) }
                     item { TransferActions(callbacks) }
                     item { EditorButton(callbacks) }
                 }
@@ -190,6 +193,7 @@ private fun PortraitContent(model: InputControlsModel, selectedName: String, cal
     ) {
         item { ProfileSection(model, selectedName, callbacks) }
         item { OpacityCard(model.opacityPercent, callbacks::onOpacityChanged) }
+        item { TriggerModeCard(model.triggerMode, callbacks::onTriggerModeChanged) }
         item { TransferActions(callbacks) }
         item { EditorButton(callbacks) }
         item {
@@ -324,6 +328,28 @@ private fun OpacityCard(initialPercent: Int, onOpacityChanged: (Int) -> Unit) {
             )
             Spacer(Modifier.width(14.dp))
             Text("${opacity.roundToInt()}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun TriggerModeCard(mode: Int, onModeChanged: (Int) -> Unit) {
+    val modes = listOf("As Button", "As Axis", "Both")
+    var expanded by remember { mutableStateOf(false) }
+    SettingsCard(title = "Trigger mode") {
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(modes.getOrElse(mode) { "Analog" }, modifier = Modifier.weight(1f))
+                Icon(Icons.Outlined.KeyboardArrowDown, null)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                modes.forEachIndexed { index, label ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = {
+                        expanded = false
+                        onModeChanged(index)
+                    })
+                }
+            }
         }
     }
 }

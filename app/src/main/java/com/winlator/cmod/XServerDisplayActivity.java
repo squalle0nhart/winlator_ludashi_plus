@@ -182,6 +182,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private SharedPreferences preferences;
     private OnExtractFileListener onExtractFileListener;
     private WinHandler winHandler;
+    private byte triggerType = ExternalController.TRIGGER_IS_AXIS;
     private TaskManagerSidebar taskManagerSidebar;
     private com.winlator.cmod.ui.ModernSidebarController modernSidebar;
     private WineRequestHandler wineRequestHandler;
@@ -559,6 +560,16 @@ public class XServerDisplayActivity extends AppCompatActivity {
             isRelativeMouseMovement = shortcut.getExtra("enableRelativeMouse").equals("1");
             isMouseDisabled = shortcut.getExtra("disableMouse").equals("1");
         }
+
+        int globalTriggerType = preferences.getInt("trigger_type", ExternalController.TRIGGER_IS_AXIS);
+        try {
+            triggerType = ExternalController.normalizeTriggerType(Integer.parseInt(shortcut != null
+                    ? shortcut.getExtra("triggerType", String.valueOf(globalTriggerType))
+                    : String.valueOf(globalTriggerType)));
+        } catch (NumberFormatException ignored) {
+            triggerType = ExternalController.TRIGGER_IS_AXIS;
+        }
+        winHandler.setTriggerType(triggerType);
 
         this.graphicsDriverConfig = GraphicsDriverConfigDialog.parseGraphicsDriverConfig(graphicsDriverConfig);
         this.dxwrapperConfig = DXVKConfigDialog.parseConfig(dxwrapperConfig);
@@ -2694,6 +2705,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         if (inputControlsView == null || inputControlsManager == null) return;
 
         Spinner spInputControlsProfile = findViewById(R.id.SPInputControlsProfile);
+        Spinner spTriggerMode = findViewById(R.id.SPTriggerMode);
         Switch swShowTouchscreenControls = findViewById(R.id.SWShowTouchscreenControls);
         Switch swEnableTimeout = findViewById(R.id.SWEnableTouchscreenTimeout);
         Switch swEnableHaptics = findViewById(R.id.SWEnableTouchscreenHaptics);
@@ -2723,6 +2735,21 @@ public class XServerDisplayActivity extends AppCompatActivity {
             spInputControlsProfile.setSelection(selectedPosition, false);
         };
         loadProfileSpinner.run();
+
+        if (spTriggerMode != null) {
+            spTriggerMode.setAdapter(createSidebarSpinnerAdapter(new String[]{"As Button", "As Axis", "Both"}));
+            spTriggerMode.setSelection(triggerType, false);
+            spTriggerMode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    applyTriggerType(position, true);
+                }
+
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {
+                }
+            });
+        }
 
         if (swShowTouchscreenControls != null)
             swShowTouchscreenControls.setChecked(inputControlsView.isShowTouchscreenControls());
@@ -2989,6 +3016,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
             timeoutHandler.removeCallbacks(hideControlsRunnable);
         }
 
+        profile.setTriggerType(triggerType);
         inputControlsView.setProfile(profile);
         profile.prepareGamepad();
         inputControlsView.setVisibility(View.VISIBLE);
@@ -2999,6 +3027,20 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
         inputControlsView.invalidate();
         winHandler.sendGamepadState();
+    }
+
+    private void applyTriggerType(int mode, boolean persist) {
+        triggerType = ExternalController.normalizeTriggerType(mode);
+        if (winHandler != null) winHandler.setTriggerType(triggerType);
+        if (inputControlsView != null && inputControlsView.getProfile() != null)
+            inputControlsView.getProfile().setTriggerType(triggerType);
+        if (!persist) return;
+        if (shortcut != null) {
+            shortcut.putExtra("triggerType", String.valueOf(triggerType));
+            shortcut.saveData();
+        } else {
+            preferences.edit().putInt("trigger_type", triggerType).apply();
+        }
     }
 
     private void hideInputControls() {

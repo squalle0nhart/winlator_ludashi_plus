@@ -161,6 +161,14 @@ public class InputControlsFragment extends Fragment {
             }
 
             @Override
+            public void onTriggerModeChanged(int mode) {
+                preferences.edit().putInt("trigger_type", mode).apply();
+                if (currentProfile != null) currentProfile.setTriggerType(mode);
+                for (ExternalController controller : visibleControllers) controller.setTriggerType(mode);
+                refreshCompose();
+            }
+
+            @Override
             public void onAddProfile() {
                 ContentDialog.prompt(requireContext(), R.string.profile_name, null, name -> {
                     currentProfile = manager.createProfile(name);
@@ -242,6 +250,7 @@ public class InputControlsFragment extends Fragment {
             public void onRemoveController(int index) {
                 removeController(index);
             }
+
         };
     }
 
@@ -271,6 +280,7 @@ public class InputControlsFragment extends Fragment {
                 profileItems,
                 currentProfile != null ? currentProfile.id : 0,
                 opacity,
+                preferences.getInt("trigger_type", ExternalController.TRIGGER_IS_AXIS),
                 controllerItems
         );
     }

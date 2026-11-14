@@ -16,7 +16,6 @@ import com.winlator.cmod.inputcontrols.GamepadState;
 import com.winlator.cmod.xserver.XServer;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.hardware.input.InputManager;
 import android.os.Handler;
 import android.net.LocalServerSocket;
@@ -80,6 +79,7 @@ public class WinHandler {
 
     private boolean xinputDisabled;
     private boolean xinputDisabledInitialized = false;
+    private byte triggerType;
 
     private int fallbackSlot = -1;
 
@@ -106,7 +106,8 @@ public class WinHandler {
         inputManager.registerInputDeviceListener(inputDeviceListener, null);
 
         preferences = PreferenceManager.getDefaultSharedPreferences(activity.getBaseContext());
-
+        triggerType = ExternalController.normalizeTriggerType(
+                preferences.getInt("trigger_type", ExternalController.TRIGGER_IS_AXIS));
         for (int i = 0; i < MAX_CONTROLLERS; i++) {
             vibrationEnabledSlots[i] = preferences.getBoolean("vibration_slot_" + i, true);
         }
@@ -741,6 +742,7 @@ public void setVibrationEnabledForSlot(int slot, boolean enabled) {
         }
         ExternalController controller = ExternalController.getController(deviceId);
         if (controller != null) {
+            controller.setTriggerType(triggerType);
             controllers.put(deviceId, controller);
         }
         return controller;
@@ -794,4 +796,8 @@ public void setVibrationEnabledForSlot(int slot, boolean enabled) {
         Executors.newSingleThreadScheduledExecutor().schedule(() -> exec(command), delaySeconds, TimeUnit.SECONDS);
     }
 
+    public void setTriggerType(int triggerType) {
+        this.triggerType = ExternalController.normalizeTriggerType(triggerType);
+        for (ExternalController controller : controllers.values()) controller.setTriggerType(this.triggerType);
+    }
 }
