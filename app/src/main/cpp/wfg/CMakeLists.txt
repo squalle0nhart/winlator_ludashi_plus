@@ -1,4 +1,5 @@
-find_program(WFG_GLSLC glslc HINTS "${ANDROID_NDK}/shader-tools/linux-x86_64")
+file(GLOB WFG_SHADER_TOOL_DIRS "${ANDROID_NDK}/shader-tools/*")
+find_program(WFG_GLSLC glslc HINTS ${WFG_SHADER_TOOL_DIRS})
 find_program(WFG_GLSLANG glslangValidator)
 if(NOT WFG_GLSLC AND NOT WFG_GLSLANG)
     message(FATAL_ERROR "WFG requires glslc or glslangValidator")
