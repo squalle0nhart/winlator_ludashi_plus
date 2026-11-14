@@ -11,7 +11,15 @@ set(LUDASHI_STEAM_CLIENT_VERSION_PATCH 0)
 set(LUDASHI_STEAM_CLIENT_VERSION_STRING
     "${LUDASHI_STEAM_CLIENT_VERSION_MAJOR}.${LUDASHI_STEAM_CLIENT_VERSION_MINOR}.${LUDASHI_STEAM_CLIENT_VERSION_PATCH}")
 
-find_program(CARGO_EXECUTABLE cargo REQUIRED)
+# Android Studio may not inherit the shell's Rust toolchain PATH.
+find_program(CARGO_EXECUTABLE cargo HINTS
+    "$ENV{CARGO_HOME}/bin"
+    "$ENV{HOME}/.cargo/bin"
+    "/opt/homebrew/opt/rustup/bin"
+    "/usr/local/opt/rustup/bin"
+    REQUIRED)
+get_filename_component(CARGO_BIN_DIR "${CARGO_EXECUTABLE}" DIRECTORY)
+find_program(RUSTC_EXECUTABLE rustc HINTS "${CARGO_BIN_DIR}" REQUIRED)
 
 if(NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
     message(FATAL_ERROR "Rust ludashisteam currently supports arm64-v8a; got ${CMAKE_ANDROID_ARCH_ABI}")
@@ -59,6 +67,7 @@ set(LUDASHISTEAM_RUST_LINKER
 add_custom_command(
     OUTPUT "${LUDASHISTEAM_RUST_OUT}"
     COMMAND "${CMAKE_COMMAND}" -E env
+        "RUSTC=${RUSTC_EXECUTABLE}"
         "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${LUDASHISTEAM_RUST_LINKER}"
         "CC_aarch64_linux_android=${LUDASHISTEAM_RUST_LINKER}"
         "AR_aarch64_linux_android=${ANDROID_NDK}/toolchains/llvm/prebuilt/${LUDASHISTEAM_NDK_HOST_TAG}/bin/llvm-ar${LUDASHISTEAM_AR_SUFFIX}"
