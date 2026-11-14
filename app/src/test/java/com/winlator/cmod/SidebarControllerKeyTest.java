@@ -17,18 +17,21 @@ public class SidebarControllerKeyTest {
         @Override public void onBackPressed() { toggles++; }
     }
 
-    @Test public void controllerBackOpensOnceAndConsumesItsRelease() {
+    @Test public void controllerModeOpensOnceAndConsumesItsRelease() {
         SidebarActivity activity = Robolectric.buildActivity(SidebarActivity.class).get();
-        assertTrue(activity.dispatchKeyEvent(key(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_DOWN, 0, 0,
+        assertTrue(activity.dispatchKeyEvent(key(KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.ACTION_DOWN, 0, 0,
                 InputDevice.SOURCE_GAMEPAD)));
-        assertTrue(activity.dispatchKeyEvent(key(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_DOWN, 1, 0,
+        assertTrue(activity.dispatchKeyEvent(key(KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.ACTION_DOWN, 1, 0,
                 InputDevice.SOURCE_GAMEPAD)));
-        assertTrue(activity.dispatchKeyEvent(key(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_UP, 0, 0,
+        assertTrue(activity.dispatchKeyEvent(key(KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.ACTION_UP, 0, 0,
                 InputDevice.SOURCE_GAMEPAD)));
         assertEquals(1, activity.toggles);
     }
 
-    @Test public void selectKeyboardBackAndFallbackEventsRemainAvailableToNormalDispatch() {
+    @Test public void controllerBackSelectAndKeyboardBackRemainAvailableToNormalDispatch() {
+        assertFalse(sidebar(KeyEvent.KEYCODE_BACK, 0, InputDevice.SOURCE_GAMEPAD));
+        assertFalse(sidebar(KeyEvent.KEYCODE_BACK, 0, InputDevice.SOURCE_JOYSTICK));
+        assertFalse(sidebar(KeyEvent.KEYCODE_BUTTON_B, 0, InputDevice.SOURCE_GAMEPAD));
         assertFalse(sidebar(KeyEvent.KEYCODE_BUTTON_SELECT, 0, InputDevice.SOURCE_GAMEPAD));
         assertFalse(sidebar(KeyEvent.KEYCODE_BACK, 0, InputDevice.SOURCE_KEYBOARD));
         assertFalse(sidebar(KeyEvent.KEYCODE_BACK, KeyEvent.FLAG_FALLBACK, InputDevice.SOURCE_GAMEPAD));
