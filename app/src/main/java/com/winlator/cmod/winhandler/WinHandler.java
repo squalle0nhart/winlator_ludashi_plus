@@ -97,6 +97,9 @@ public class WinHandler {
         this.inputDeviceListener = new InputManager.InputDeviceListener() {
             @Override
             public void onInputDeviceAdded(int deviceId) {
+                if (!gamepadsReady || reconnectingGamepads) return;
+                ExternalController controller = getController(deviceId);
+                if (controller != null) sendGamepadState(controller);
             }
 
             @Override
@@ -775,10 +778,8 @@ public void setVibrationEnabledForSlot(int slot, boolean enabled) {
         Integer slot = deviceToSlot.remove(deviceId);
         if (slot != null) {
             if (fallbackSlot == slot) fallbackSlot = -1;
-            if (writers[slot] != null) {
-                writers[slot].destroy();
-                writers[slot] = null;
-            }
+            // Keep the event file alive for games that cache its open descriptor.
+            if (writers[slot] != null) writers[slot].reset();
             usedSlots.remove(slot);
             controllers.remove(deviceId);
             Log.d("WinHandler", "Device " + deviceId + " disconnected (or OSC disabled). Slot released: " + slot);
