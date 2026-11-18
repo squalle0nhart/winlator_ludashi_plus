@@ -77,7 +77,7 @@ class SteamModesTest {
         } finally { SteamSession.endGame(context) }
         assertFalse(SteamSession.gameActive)
     }
-    @Test fun failedOfflinePreparationRestoresSelectedModeAndShortcut() {
+    @Test fun offlineWithoutSteamApiSucceedsAndFailedReconfigurationRestoresMode() {
         val context = RuntimeEnvironment.getApplication()
         SteamSettings.setEnabled(context, true)
         val id = 99821
@@ -93,18 +93,30 @@ class SteamModesTest {
             putExtra("steamExecutable", "game.exe")
             saveData()
         }
-        assertThrows(IllegalStateException::class.java) {
-            SteamLaunch.prepareConfigured(context, configured, "Goldberg")
+        val offline = SteamLaunch.prepareConfigured(context, configured, "Goldberg")
+        assertEquals("Goldberg", SteamSettings.mode(context, id))
+        assertEquals("Goldberg", offline.getExtra("steamLaunchMode"))
+        assertTrue(offline.path.endsWith("game.exe"))
+        val direct = SteamLaunch.prepareConfigured(context, offline, "Raw")
+        direct.putExtra("steamExecutable", "missing.exe")
+        direct.saveData()
+        assertFalse(File(game, "missing.exe").exists())
+        assertThrows(IllegalArgumentException::class.java) {
+            SteamLaunch.prepareConfigured(context, direct, "Goldberg")
         }
         assertEquals("Raw", SteamSettings.mode(context, id))
         assertEquals("Raw", Shortcut(container, file).getExtra("steamLaunchMode"))
+        assertEquals(direct.path, Shortcut(container, file).path)
         assertEquals("game", File(game, "game.exe").readText())
     }
 
-    @Test fun nativeDownloadSignatureIncludesSeparateDecompressionBudget() {
+    @Test fun nativeDownloadSignatureIncludesManifestSourcesAndSeparateDecompressionBudget() {
         val method = com.winlator.cmod.feature.stores.steam.ludashisteam.LudashiSteamSession::class.java.declaredMethods.single { it.name == "nativeDownloadApp" }
-        assertEquals(11, method.parameterTypes.size)
+        assertEquals(12, method.parameterTypes.size)
+        assertEquals(IntArray::class.java, method.parameterTypes[4])
+        assertEquals(Array<String>::class.java, method.parameterTypes[5])
         assertEquals(Int::class.javaPrimitiveType, method.parameterTypes[9])
+        assertEquals(Int::class.javaPrimitiveType, method.parameterTypes[10])
     }
     @Test fun preparingRenamedSteamShortcutRetainsItsSettingsAndFilename() {
         val context = RuntimeEnvironment.getApplication()

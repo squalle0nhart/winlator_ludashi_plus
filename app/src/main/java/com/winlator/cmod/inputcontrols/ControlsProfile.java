@@ -1,6 +1,7 @@
 package com.winlator.cmod.inputcontrols;
 
 import android.content.Context;
+import android.view.InputDevice;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
@@ -69,25 +70,6 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
         return virtualGamepad;
     }
 
-    /** Read bindings before layout; no element geometry or first touch is needed. */
-    public void prepareGamepad() {
-        if (elementsLoaded) return;
-        virtualGamepad = false;
-        try {
-            JSONObject data = new JSONObject(FileUtils.readString(getProfileFile(context, id)));
-            JSONArray items = data.getJSONArray("elements");
-            for (int i = 0; i < items.length(); i++) {
-                JSONArray bindings = items.getJSONObject(i).getJSONArray("bindings");
-                boolean gamepad = bindings.length() > 0;
-                for (int j = 0; j < bindings.length(); j++)
-                    if (!Binding.fromString(bindings.getString(j)).isGamepad()) gamepad = false;
-                if (gamepad) { virtualGamepad = true; return; }
-            }
-        } catch (Exception e) {
-            android.util.Log.w("ControlsProfile", "Could not read gamepad bindings", e);
-        }
-    }
-
     public GamepadState getGamepadState() {
         if (gamepadState == null) gamepadState = new GamepadState();
         return gamepadState;
@@ -124,24 +106,9 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
     }
 
     public ExternalController getController(int deviceId) {
-        if (!controllersLoaded) loadControllers();
-        
-        // First try direct deviceId match
-        for (ExternalController controller : controllers) {
-            if (controller.getDeviceId() == deviceId) return controller;
-        }
-        
-        // If no match, try to find by descriptor
-        android.view.InputDevice device = android.view.InputDevice.getDevice(deviceId);
-        if (device != null) {
-            String descriptor = device.getDescriptor();
-            for (ExternalController controller : controllers) {
-                if (controller.getId().equals(descriptor)) {
-                    return controller;
-                }
-            }
-        }
-        return null;
+        InputDevice device = InputDevice.getDevice(deviceId);
+        if (!ExternalController.isGameController(device)) return null;
+        return getController(device.getDescriptor());
     }
 
     @NonNull

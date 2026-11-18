@@ -61,12 +61,26 @@ public class ControllerReconnectTest {
         assertFalse(file.exists());
     }
 
+    @Test public void gyroWritesWithoutEarlyGamepadRegistration() throws Exception {
+        WinHandler handler = handler();
+        try {
+            handler.sendGyroStick(true, 0.5f, -0.5f);
+            File file = new File(temporary.getRoot(), "event0");
+            assertTrue(file.isFile());
+            assertTrue(file.length() > 0);
+            long beforeReset = file.length();
+            handler.clearGyroStick();
+            assertTrue(file.length() > beforeReset);
+        } finally {
+            handler.closeFakeInputWriter();
+        }
+    }
+
     private WinHandler handler() {
         XServerDisplayActivity activity = Robolectric.buildActivity(XServerDisplayActivity.class).get();
         ReflectionHelpers.setField(activity, "inputControlsView", new InputControlsView(activity));
         WinHandler handler = new WinHandler(activity);
         ReflectionHelpers.setField(handler, "fakeInputBasePath", temporary.getRoot().getPath());
-        ReflectionHelpers.setField(handler, "gamepadsReady", true);
         return handler;
     }
 

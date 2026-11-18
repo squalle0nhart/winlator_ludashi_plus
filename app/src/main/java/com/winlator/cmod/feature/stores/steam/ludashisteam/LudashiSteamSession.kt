@@ -107,7 +107,8 @@ class LudashiSteamSession : AutoCloseable {
         appId: Int,
         depotIds: IntArray,
         manifestIds: LongArray,
-        branch: String,
+        manifestAppIds: IntArray,
+        manifestBranches: Array<String>,
         installDir: String,
         fresh: Boolean,
         caBundlePath: String,
@@ -115,15 +116,16 @@ class LudashiSteamSession : AutoCloseable {
         listener: LudashiDownloadListener,
         decompressWorkers: Int = 2,
     ) {
-        require(depotIds.size == manifestIds.size) {
-            "ludashisteam: depotIds/manifestIds size mismatch"
+        require(depotIds.size == manifestIds.size && depotIds.size == manifestAppIds.size &&
+            depotIds.size == manifestBranches.size) {
+            "ludashisteam: mismatched depot metadata arrays"
         }
         val h = nativeHandle.get()
         if (h == 0L) {
             listener.onComplete(false, "session closed", 0L, 0, 0)
             return
         }
-        nativeDownloadApp(h, appId, depotIds, manifestIds, branch, installDir,
+        nativeDownloadApp(h, appId, depotIds, manifestIds, manifestAppIds, manifestBranches, installDir,
                           fresh, caBundlePath, maxWorkers, decompressWorkers, listener)
     }
 
@@ -638,6 +640,16 @@ class LudashiSteamSession : AutoCloseable {
         return nativeGetLibrarySnapshot(h)
     }
 
+    fun getLibraryCacheJson(): String {
+        val h = nativeHandle.get(); if (h == 0L) return "{}"
+        return nativeGetLibraryCache(h)
+    }
+
+    fun restoreLibraryCacheJson(cache: String): Boolean {
+        val h = nativeHandle.get(); if (h == 0L) return false
+        return nativeRestoreLibraryCache(h, cache)
+    }
+
     // Install or clear the native library-store observer.
     fun setLibraryObserver(observer: LudashiLibraryObserver?) {
         val h = nativeHandle.get(); if (h == 0L) return
@@ -723,7 +735,8 @@ class LudashiSteamSession : AutoCloseable {
             appId: Int,
             depotIds: IntArray,
             manifestIds: LongArray,
-            branch: String,
+            manifestAppIds: IntArray,
+            manifestBranches: Array<String>,
             installDir: String,
             fresh: Boolean,
             caBundlePath: String,
@@ -798,6 +811,8 @@ class LudashiSteamSession : AutoCloseable {
         @JvmStatic private external fun nativeSignalAppLaunchIntent(handle: Long, appId: Int, clientId: Long, machineName: String, ignorePending: Boolean, osType: Int): String?
         @JvmStatic private external fun nativeSignalAppExitSyncDone(handle: Long, appId: Int, clientId: Long, uploadsCompleted: Boolean, uploadsRequired: Boolean)
         @JvmStatic private external fun nativeGetLibrarySnapshot(handle: Long): String
+        @JvmStatic private external fun nativeGetLibraryCache(handle: Long): String
+        @JvmStatic private external fun nativeRestoreLibraryCache(handle: Long, cache: String): Boolean
         @JvmStatic private external fun nativeSetLibraryObserver(
             handle: Long,
             observer: LudashiLibraryObserver?,
