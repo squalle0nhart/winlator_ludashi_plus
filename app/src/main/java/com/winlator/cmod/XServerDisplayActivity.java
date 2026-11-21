@@ -3384,7 +3384,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
     static boolean isSidebarKey(KeyEvent event) {
         int code = event.getKeyCode();
-        return code == KeyEvent.KEYCODE_BUTTON_MODE || code == KeyEvent.KEYCODE_HOME;
+        if (code == KeyEvent.KEYCODE_BUTTON_MODE) return true;
+        return code == KeyEvent.KEYCODE_HOME && ExternalController.isControllerKeyEvent(event);
     }
 
     @Override
@@ -3398,7 +3399,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         if (inputControlsView != null && inputControlsView.onKeyEvent(event)) return true;
         if (winHandler != null && winHandler.onKeyEvent(event)) return true;
         if (xServer != null && xServer.keyboard.onKeyEvent(event)) return true;
-        return !ExternalController.isGameController(event.getDevice()) && super.dispatchKeyEvent(event);
+        return !ExternalController.isControllerKeyEvent(event) && super.dispatchKeyEvent(event);
     }
 
     public InputControlsView getInputControlsView() {
