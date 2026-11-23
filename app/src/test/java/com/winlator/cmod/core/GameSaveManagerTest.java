@@ -38,7 +38,7 @@ public class GameSaveManagerTest {
 
         Shortcut reloaded = new Shortcut(shortcut.container, shortcut.file);
         assertEquals("C:\\programdata\\game\\Saves", GameSaveManager.getSaveFolder(reloaded));
-        assertEquals(new File(destination, shortcut.name), GameSaveManager.getGameDir(reloaded));
+        assertEquals(new File(destination, shortcut.name).getCanonicalFile(), GameSaveManager.getGameDir(reloaded));
         GameSaveManager.BackupResult backup = GameSaveManager.backup(reloaded, true);
         assertTrue(backup.error, backup.ok);
         assertEquals(1, backup.fileCount);
