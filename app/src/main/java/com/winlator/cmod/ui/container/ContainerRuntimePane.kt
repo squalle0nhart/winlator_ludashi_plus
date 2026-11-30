@@ -26,6 +26,7 @@ import com.winlator.cmod.container.ContainerManager
 import com.winlator.cmod.core.StringUtils
 import com.winlator.cmod.fexcore.FEXCorePresetManager
 import com.winlator.cmod.ui.settings.DriverOption
+import com.winlator.cmod.ui.settings.Fsr4NpuSettingsCard
 import com.winlator.cmod.ui.settings.SettingChoice
 import com.winlator.cmod.ui.settings.SettingDriverChoice
 import com.winlator.cmod.ui.settings.SettingInstallChoice
@@ -81,6 +82,11 @@ internal fun ContainerRuntimePane(
     var bcnCache by remember { mutableStateOf(readConfig(graphicsConfig, "bcnEmulationCache", ';') == "1") }
     var gpuName by remember { mutableStateOf(readConfig(graphicsConfig, "gpuName", ';').ifBlank { "Device" }) }
     var blacklistedExtensions by remember { mutableStateOf(readConfig(graphicsConfig, "blacklistedExtensions", ';')) }
+    var fsr4NpuMode by remember { mutableStateOf(container.getFsr4NpuMode()) }
+    var fsr4NpuPower by remember { mutableStateOf(container.getFsr4NpuPower()) }
+    var fsr4NpuEngine by remember { mutableStateOf(container.getFsr4NpuEngine()) }
+    var fsr4NpuSync by remember { mutableStateOf(container.getFsr4NpuSync()) }
+    var fsr4Sharpness by remember { mutableStateOf(container.getFsr4Sharpness()) }
 
     var surfaceFormat by remember { mutableStateOf(container.getSurfaceFormat()) }
     var displayXBypass by remember { mutableStateOf(container.getTrueDisplayX()) }
@@ -171,6 +177,38 @@ internal fun ContainerRuntimePane(
         }
 
         ContainerOverviewComposeHost.SECTION_VIDEO -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Fsr4NpuSettingsCard(
+                mode = fsr4NpuMode,
+                power = fsr4NpuPower,
+                engine = fsr4NpuEngine,
+                npuSync = fsr4NpuSync,
+                sharpnessPct = fsr4Sharpness,
+                onModeChanged = {
+                    fsr4NpuMode = it
+                    container.setFsr4NpuMode(it)
+                    container.saveData()
+                },
+                onPowerChanged = {
+                    fsr4NpuPower = it
+                    container.setFsr4NpuPower(it)
+                    container.saveData()
+                },
+                onEngineChanged = {
+                    fsr4NpuEngine = it
+                    container.setFsr4NpuEngine(it)
+                    container.saveData()
+                },
+                onNpuSyncChanged = {
+                    fsr4NpuSync = it
+                    container.setFsr4NpuSync(it)
+                    container.saveData()
+                },
+                onSharpnessChanged = {
+                    fsr4Sharpness = it
+                    container.setFsr4Sharpness(it)
+                    container.saveData()
+                }
+            )
             SettingsCard {
                 SettingChoice(uiStr(R.string.ui_display_server), displayServer,
                     listOf("X11", "X++")) {

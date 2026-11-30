@@ -75,3 +75,10 @@ You can find updated components (known as `wcps`) to improve compatibility and p
 # License
 
 Winlator Ludashi is licensed under the [GNU General Public License v3.0](LICENSE). Third-party licenses and the original Winlator MIT notice are preserved in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+
+## NeuralScale upscalers
+
+The FSR 3.1 / FSR 4 GPU and Hexagon NPU upscalers, XeSS bridge, and bundled models/runtimes are ported from [Winlator-NeuralScale v5.0-r1](https://github.com/michaelisomer-cyber/Winlator-NeuralScale/releases/tag/v5.0-neuralscale-r1), commit `a0ab6b0f7`.
+Choose a backend in container or shortcut settings, then use the in-game Graphics sidebar for live controls and status. Upscaling defaults to Off. NPU support depends on the device's Hexagon generation; GPU fallback remains available. See [the native implementation notes](app/src/main/cpp/fsr4npu/README.md).
+
+Component catalogs can be selected through **Install components → Winlator servers**: StevenMXZ, Nicholasx417, The412Banner, or a custom HTTPS URL. A successful selection is shared with the downloadable contents URL in Settings.

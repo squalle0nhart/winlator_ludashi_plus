@@ -2028,6 +2028,94 @@ public class XServerDisplayActivity extends AppCompatActivity {
         return "DisplayX".equals(renderer) && trueDisplayX ? "DisplayX+" : renderer;
     }
 
+    private String fsr4SessionLaunchMode = null;
+
+    public com.winlator.cmod.core.Fsr4NpuManager.LiveStatus getFsr4NpuLiveStatus() {
+        ImageFs fs = imageFs != null ? imageFs : ImageFs.find(this);
+        if (fsr4SessionLaunchMode == null) {
+            fsr4SessionLaunchMode = com.winlator.cmod.core.Fsr4NpuManager.resolveMode(container, shortcut);
+        }
+        return com.winlator.cmod.core.Fsr4NpuManager.readLiveStatus(this, fs, container, shortcut);
+    }
+
+    public String getFsr4NpuSessionLaunchMode() {
+        if (fsr4SessionLaunchMode == null) {
+            fsr4SessionLaunchMode = com.winlator.cmod.core.Fsr4NpuManager.resolveMode(container, shortcut);
+        }
+        return fsr4SessionLaunchMode;
+    }
+
+    public String getFsr4NpuSavedMode() {
+        return com.winlator.cmod.core.Fsr4NpuManager.resolveMode(container, shortcut);
+    }
+
+    public void setFsr4NpuSpoofEnabled(boolean spoofEnabled) {
+        String newMode = spoofEnabled
+                ? com.winlator.cmod.core.Fsr4NpuManager.MODE_DLSS
+                : com.winlator.cmod.core.Fsr4NpuManager.MODE_XESS_FSR;
+        if (fsr4SessionLaunchMode == null) {
+            fsr4SessionLaunchMode = com.winlator.cmod.core.Fsr4NpuManager.resolveMode(container, shortcut);
+        }
+        if (shortcut != null) {
+            shortcut.putExtra("fsr4NpuMode", newMode);
+            shortcut.saveData();
+        } else if (container != null) {
+            container.setFsr4NpuMode(newMode);
+            container.saveData();
+        }
+        if (modernSidebar != null) {
+            modernSidebar.onRuntimeStatusChanged();
+        }
+    }
+
+    public void setFsr4NpuLiveEnabled(boolean enabled) {
+        ImageFs fs = imageFs != null ? imageFs : ImageFs.find(this);
+        com.winlator.cmod.core.Fsr4NpuManager.setLiveEnabled(fs, enabled);
+        if (modernSidebar != null) modernSidebar.onRuntimeStatusChanged();
+    }
+
+    public void setFsr4NpuLiveEngine(String engine) {
+        String norm = com.winlator.cmod.core.Fsr4NpuManager.normalizeEngine(engine);
+        ImageFs fs = imageFs != null ? imageFs : ImageFs.find(this);
+        com.winlator.cmod.core.Fsr4NpuManager.setLiveEngine(fs, norm);
+        if (shortcut != null) {
+            shortcut.putExtra("fsr4NpuEngine", norm);
+            shortcut.saveData();
+        } else if (container != null) {
+            container.setFsr4NpuEngine(norm);
+            container.saveData();
+        }
+        if (modernSidebar != null) modernSidebar.onRuntimeStatusChanged();
+    }
+
+    public void setFsr4NpuLiveSync(String syncMode) {
+        String norm = com.winlator.cmod.core.Fsr4NpuManager.normalizeNpuSync(syncMode);
+        ImageFs fs = imageFs != null ? imageFs : ImageFs.find(this);
+        com.winlator.cmod.core.Fsr4NpuManager.setLiveNpuSync(fs, norm);
+        if (shortcut != null) {
+            shortcut.putExtra("fsr4NpuSync", norm);
+            shortcut.saveData();
+        } else if (container != null) {
+            container.setFsr4NpuSync(norm);
+            container.saveData();
+        }
+        if (modernSidebar != null) modernSidebar.onRuntimeStatusChanged();
+    }
+
+    public void setFsr4LiveSharpnessPct(int pct) {
+        int norm = com.winlator.cmod.core.Fsr4NpuManager.normalizeSharpnessPct(pct);
+        ImageFs fs = imageFs != null ? imageFs : ImageFs.find(this);
+        com.winlator.cmod.core.Fsr4NpuManager.setLiveSharpnessPct(fs, norm);
+        if (shortcut != null) {
+            shortcut.putExtra("fsr4Sharpness", String.valueOf(norm));
+            shortcut.saveData();
+        } else if (container != null) {
+            container.setFsr4Sharpness(norm);
+            container.saveData();
+        }
+        if (modernSidebar != null) modernSidebar.onRuntimeStatusChanged();
+    }
+
     public String[][] getSidebarRuntimeStatusRows() {
         boolean displayX = xServer != null && xServer.isDisplayX();
         String renderer = getActiveRendererName();
@@ -2041,8 +2129,33 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 ? shortcut.getExtra("fexcoreVersion", container.getFEXCoreVersion()) : container.getFEXCoreVersion();
         boolean detected = runtimeFexMode != com.winlator.cmod.core.RuntimeBackendProbe.FexMode.NA;
         boolean unixlibs = runtimeFexMode == com.winlator.cmod.core.RuntimeBackendProbe.FexMode.UNIXLIB;
+        com.winlator.cmod.core.Fsr4NpuManager.LiveStatus fsr4 = getFsr4NpuLiveStatus();
+        String fsr4Text;
+        String fsr4State;
+        if (!fsr4.configured || !fsr4.enabled) {
+            fsr4Text = getString(R.string.ui_off);
+            fsr4State = "off";
+        } else if (fsr4.active) {
+            StringBuilder sb = new StringBuilder(fsr4.backendTag);
+            if (!fsr4.renderRes.isEmpty() && !fsr4.outputRes.isEmpty()) {
+                sb.append(" • ").append(fsr4.renderRes).append("→").append(fsr4.outputRes);
+            }
+            if (fsr4.gpuUs > 0 && fsr4.htpUs > 0) {
+                sb.append(String.format(java.util.Locale.ENGLISH, " (GPU %.1f / NPU %.1f ms)", fsr4.gpuUs / 1000.0f, fsr4.htpUs / 1000.0f));
+            } else if (fsr4.htpUs > 0) {
+                sb.append(String.format(java.util.Locale.ENGLISH, " (NPU %.1f ms)", fsr4.htpUs / 1000.0f));
+            } else if (fsr4.gpuUs > 0) {
+                sb.append(String.format(java.util.Locale.ENGLISH, " (GPU %.1f ms)", fsr4.gpuUs / 1000.0f));
+            }
+            fsr4Text = sb.toString();
+            fsr4State = fsr4.backendTag.contains("fallback") ? "warning" : "active";
+        } else {
+            fsr4Text = "Standby (" + fsr4.backendTag + ")";
+            fsr4State = "warning";
+        }
         return new String[][] {
                 {getString(R.string.ui_renderer), xServerView == null ? getString(R.string.sidebar_starting) : renderer, xServerView == null ? "off" : "active"},
+                {"Upscaler", fsr4Text, fsr4State},
                 {getString(R.string.sidebar_upscaler), !upscalerAvailable ? getString(R.string.sidebar_unavailable) : upscalerActive && mode != null ? getString(R.string.sidebar_1_s_active, mode.getSelectedItem()) : getString(R.string.ui_off), upscalerActive ? "active" : "off"},
                 {"FEXCore", !arm64ec ? getString(R.string.sidebar_not_applicable) : !fex ? getString(R.string.sidebar_off_1_s, emulator)
                         : (version == null ? "" : version + " ") + (detected ? getString(R.string.sidebar_active) : getString(R.string.sidebar_not_detected)), fex ? detected ? "active" : "warning" : "off"},

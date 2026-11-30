@@ -204,7 +204,7 @@ internal fun OnboardingComponentsScreen(
                 subtitle = if (managerMode) uiStr(R.string.ui_install_and_manage_runtime_versions)
                 else uiStr(R.string.ui_install_a_wine_or_proton_layer_before_con),
                 onBrowseLocal = { cb.onBrowseLocal() },
-                onOpenServers = { Unit }
+                onOpenServers = { cb.onOpenServers() }
             )
             // 12dp under the 64dp header, like the Containers list: first content row at 76dp.
             Spacer(Modifier.height(12.dp))
@@ -260,7 +260,7 @@ internal fun OnboardingComponentsScreen(
                         )
                     )
                     Spacer(Modifier.height(16.dp))
-                    SourceSelector(servers = { Unit }, local = { cb.onBrowseLocal() })
+                    SourceSelector(servers = { cb.onOpenServers() }, local = { cb.onBrowseLocal() })
                     if (showLocalInstallProgress) {
                         Spacer(Modifier.height(10.dp))
                         InstallProgressCard(installingLabel, installingProgress)

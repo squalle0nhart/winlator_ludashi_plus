@@ -622,6 +622,15 @@ public class ContainerDetailFragment extends Fragment implements DXVKConfigDialo
         sStartupSelection.setSelection(
                 previousStartupSelection != -1 ? previousStartupSelection : Container.STARTUP_SELECTION_ESSENTIAL);
 
+        final Spinner sFsr4NpuMode = view.findViewById(R.id.SFsr4NpuMode);
+        final String[] fsr4ModeValues = context.getResources().getStringArray(R.array.fsr4_npu_mode_values);
+        if (sFsr4NpuMode != null) {
+            String curFsr4 = isEditMode() ? container.getFsr4NpuMode() : com.winlator.cmod.core.Fsr4NpuManager.MODE_OFF;
+            for (int i = 0; i < fsr4ModeValues.length; i++) {
+                if (fsr4ModeValues[i].equals(curFsr4)) { sFsr4NpuMode.setSelection(i); break; }
+            }
+        }
+
         final Spinner sBox64Preset = view.findViewById(R.id.SBox64Preset);
         Box64PresetManager.loadSpinner("box64", sBox64Preset, isEditMode() ? container.getBox64Preset()
                 : preferences.getString("box64_preset", Box64Preset.COMPATIBILITY));
@@ -794,6 +803,10 @@ public class ContainerDetailFragment extends Fragment implements DXVKConfigDialo
                     container.setRendererFilterMode(rendererCfgHolder.getRendererFilterMode());
                     container.setRendererSwapRB(rendererCfgHolder.getRendererSwapRB());
                     container.setDXWrapperConfig(dxwrapperConfig);
+                    if (sFsr4NpuMode != null) {
+                        int idx = sFsr4NpuMode.getSelectedItemPosition();
+                        container.setFsr4NpuMode(idx >= 0 && idx < fsr4ModeValues.length ? fsr4ModeValues[idx] : "off");
+                    }
                     container.setAudioDriver(audioDriver);
                     container.setEmulator(emulator);
                     container.setWinComponents(wincomponents);
@@ -842,8 +855,14 @@ public class ContainerDetailFragment extends Fragment implements DXVKConfigDialo
                     data.put("audioDriver", audioDriver);
                     data.put("emulator", emulator);
                     data.put("wincomponents", wincomponents);
+                    String fsr4Mode = "off";
+                    if (sFsr4NpuMode != null) {
+                        int idx = sFsr4NpuMode.getSelectedItemPosition();
+                        if (idx >= 0 && idx < fsr4ModeValues.length) fsr4Mode = fsr4ModeValues[idx];
+                    }
                     data.put("extraData", new JSONObject().put("builtinDecoder", builtinDecoder)
-                            .put("softwareDecoding", softwareDecoding ? "1" : "0"));
+                            .put("softwareDecoding", softwareDecoding ? "1" : "0")
+                            .put("fsr4NpuMode", fsr4Mode));
                     data.put("drives", drives);
                     data.put("showFPS", showFPS);
                     data.put("hudMode", hudMode);

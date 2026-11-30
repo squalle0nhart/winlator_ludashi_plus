@@ -89,6 +89,9 @@ target_link_libraries(fakeinput
         dl
 )
 
+# FSR 4.1.1 Hexagon HTP v81 NPU Vulkan Layer (loaded via VK_INSTANCE_LAYERS)
+add_subdirectory(fsr4npu)
+
 # Keep the Pypetto DisplayX/EGL target above untouched.  The optional Vulkan
 # renderer is a separate JNI library so selecting it cannot change the native
 # presentation path used by DisplayX or EGL.

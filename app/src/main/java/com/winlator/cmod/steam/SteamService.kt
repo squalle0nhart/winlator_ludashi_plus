@@ -567,7 +567,7 @@ object SteamSession {
                             }
                         }
                     }
-                }, SteamDownloadSettings.processing(SteamDownloadSettings.tier(context)))
+                }, SteamDownloadSettings.processing(SteamDownloadSettings.tier(context)), SteamDownloadSettings.bytesPerSecond(context))
         } catch (e: Exception) {
             downloading = false; downloadMeter = null
             if (!closing) com.winlator.cmod.stores.DownloadNotifications.update(context, SteamService.NOTIFICATION_ID, "steam", "Steam", name, 0, 0, e.message.orEmpty(), true, false)

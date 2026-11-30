@@ -43,6 +43,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public class GuestProgramLauncherComponent extends EnvironmentComponent {
     private String guestExecutable;
@@ -499,6 +500,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         }
 
         configureDisplayXEnvironment(execEnvVars, container, shortcut);
+        com.winlator.cmod.core.Fsr4NpuManager.prepareAndApply(context, imageFs, container, shortcut, execEnvVars);
 
         String emulator = container.getEmulator();
         if (shortcut != null)
@@ -562,7 +564,11 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         final String displayXLayer = "VK_LAYER_DISPLAYX_display_x";
         String enabledLayers = execEnvVars.get("VK_INSTANCE_LAYERS");
         if (useDisplayX && trueDisplayX) {
-            execEnvVars.put("VK_INSTANCE_LAYERS", displayXLayer);
+            if (enabledLayers == null || enabledLayers.isEmpty()) {
+                execEnvVars.put("VK_INSTANCE_LAYERS", displayXLayer);
+            } else if (!Arrays.asList(enabledLayers.split(":")).contains(displayXLayer)) {
+                execEnvVars.put("VK_INSTANCE_LAYERS", enabledLayers + ":" + displayXLayer);
+            }
             String range = shortcut != null ? shortcut.getDisplayXDynamicRange() : container.getDisplayXDynamicRange();
             if ("hdr".equals(range)) execEnvVars.put("DXVK_HDR", "1");
         } else {

@@ -106,6 +106,7 @@ import com.winlator.cmod.ui.settings.DriverOption
 import com.winlator.cmod.ui.settings.DxvkAsyncMode
 import com.winlator.cmod.ui.settings.EnvironmentVariablesEditor
 import com.winlator.cmod.ui.settings.FrameGenerationSettings
+import com.winlator.cmod.ui.settings.Fsr4NpuSettingsCard
 import com.winlator.cmod.ui.settings.DDrawWrapperChoice
 import com.winlator.cmod.ui.settings.SettingChoice
 import com.winlator.cmod.ui.settings.SettingDriverChoice
@@ -215,6 +216,21 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
     var frameGenFlowScale by mutableIntStateOf(
         shortcut.getExtra("frameGenFlowScale", container.getExtra("frameGenFlowScale", "70"))
             .toIntOrNull()?.coerceIn(25, 100) ?: 70
+    )
+    var fsr4NpuMode by mutableStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.resolveMode(container, shortcut)
+    )
+    var fsr4NpuPower by mutableStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.resolvePower(container, shortcut)
+    )
+    var fsr4NpuEngine by mutableStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.resolveEngine(container, shortcut)
+    )
+    var fsr4NpuSync by mutableStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.resolveNpuSync(container, shortcut)
+    )
+    var fsr4Sharpness by mutableIntStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.resolveSharpnessPct(container, shortcut)
     )
 
     var graphicsDriver by mutableStateOf(StringUtils.parseIdentifier(shortcut.getExtra("graphicsDriver", container.getGraphicsDriver())))
@@ -1210,6 +1226,33 @@ private fun ShortcutCategoryV2(
                     },
                 )
             }
+            Fsr4NpuSettingsCard(
+                mode = s.fsr4NpuMode,
+                power = s.fsr4NpuPower,
+                engine = s.fsr4NpuEngine,
+                npuSync = s.fsr4NpuSync,
+                sharpnessPct = s.fsr4Sharpness,
+                onModeChanged = {
+                    s.fsr4NpuMode = it
+                    s.extra("fsr4NpuMode", it)
+                },
+                onPowerChanged = {
+                    s.fsr4NpuPower = it
+                    s.extra("fsr4NpuPower", it)
+                },
+                onEngineChanged = {
+                    s.fsr4NpuEngine = it
+                    s.extra("fsr4NpuEngine", it)
+                },
+                onNpuSyncChanged = {
+                    s.fsr4NpuSync = it
+                    s.extra("fsr4NpuSync", it)
+                },
+                onSharpnessChanged = {
+                    s.fsr4Sharpness = it
+                    s.extra("fsr4Sharpness", it.toString())
+                },
+            )
             SettingsCard {
                 SettingChoice(uiStr(R.string.graphics_driver), graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver, graphicsEntries) {
                     s.selectGraphicsDriver(StringUtils.parseIdentifier(it))

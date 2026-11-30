@@ -376,6 +376,15 @@ public class ShortcutSettingsDialog extends ContentDialog implements DXVKConfigD
         final Spinner sStartupSelection = findViewById(R.id.SStartupSelection);
         sStartupSelection.setSelection(Integer.parseInt(shortcut.getExtra("startupSelection", String.valueOf(shortcut.container.getStartupSelection()))));
 
+        final Spinner sFsr4NpuMode = findViewById(R.id.SFsr4NpuMode);
+        final String[] fsr4ModeValues = context.getResources().getStringArray(R.array.fsr4_npu_mode_values);
+        if (sFsr4NpuMode != null) {
+            String curFsr4 = shortcut.getFsr4NpuMode();
+            for (int i = 0; i < fsr4ModeValues.length; i++) {
+                if (fsr4ModeValues[i].equals(curFsr4)) { sFsr4NpuMode.setSelection(i); break; }
+            }
+        }
+
         final Spinner sSharpnessEffect = findViewById(R.id.SSharpnessEffect);
         final SeekBar sbSharpnessLevel = findViewById(R.id.SBSharpnessLevel);
         final SeekBar sbSharpnessDenoise = findViewById(R.id.SBSharpnessDenoise);
@@ -467,6 +476,11 @@ public class ShortcutSettingsDialog extends ContentDialog implements DXVKConfigD
             shortcut.putExtra("graphicsDriverConfig", graphicsDriverConfig);
             shortcut.putExtra("dxwrapper", dxwrapper);
             shortcut.putExtra("dxwrapperConfig", dxwrapperConfig);
+            if (sFsr4NpuMode != null) {
+                int idx = sFsr4NpuMode.getSelectedItemPosition();
+                String mode = (idx >= 0 && idx < fsr4ModeValues.length) ? fsr4ModeValues[idx] : "off";
+                shortcut.setFsr4NpuMode(mode);
+            }
             shortcut.putExtra("audioDriver", audioDriver);
             shortcut.setRendererNative(rendererNativeHolder[0]);
             shortcut.setUseDisplayX(useDisplayXHolder[0]);

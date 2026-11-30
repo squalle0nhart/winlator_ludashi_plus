@@ -137,4 +137,7 @@
     <string name="steam_store_downloads_help">Active and paused downloads</string>
     <string name="steam_store_location">Download location</string>
     <string name="steam_store_features">Features</string>
+    <string name="steam_download_custom">Custom</string>
+    <string name="steam_download_limit">Download limit (MB/s)</string>
+    <string name="steam_download_limit_help">0 = unlimited. Applies to the next download; 1 MB = 1,000,000 bytes.</string>
 </resources>

@@ -450,6 +450,34 @@ public class Shortcut {
     }
     public void setRendererFilterMode(int v) { putExtra("rendererFilterMode", String.valueOf(v)); }
 
+    public String getFsr4NpuMode() {
+        String v = getExtra("fsr4NpuMode", null);
+        return v != null && !v.isEmpty()
+                ? com.winlator.cmod.core.Fsr4NpuManager.normalizeMode(v)
+                : container.getFsr4NpuMode();
+    }
+    public void setFsr4NpuMode(String mode) {
+        putExtra("fsr4NpuMode", com.winlator.cmod.core.Fsr4NpuManager.normalizeMode(mode));
+    }
+    public String getFsr4NpuPower() {
+        String v = getExtra("fsr4NpuPower", null);
+        return v != null && !v.isEmpty()
+                ? com.winlator.cmod.core.Fsr4NpuManager.normalizePower(v)
+                : container.getFsr4NpuPower();
+    }
+    public void setFsr4NpuPower(String power) {
+        putExtra("fsr4NpuPower", com.winlator.cmod.core.Fsr4NpuManager.normalizePower(power));
+    }
+    public String getFsr4NpuEngine() {
+        String v = getExtra("fsr4NpuEngine", null);
+        return v != null && !v.isEmpty()
+                ? com.winlator.cmod.core.Fsr4NpuManager.normalizeEngine(v)
+                : container.getFsr4NpuEngine();
+    }
+    public void setFsr4NpuEngine(String engine) {
+        putExtra("fsr4NpuEngine", com.winlator.cmod.core.Fsr4NpuManager.normalizeEngine(engine));
+    }
+
     public boolean getRendererSwapRB() {
         String v = getExtra("rendererSwapRB", null);
         return v != null ? v.equals("1") : container.getRendererSwapRB();

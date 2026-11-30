@@ -151,6 +151,44 @@ preBuild.dependsOn(downloadComponentTools)
 
 android {
     sourceSets.main.jniLibs.srcDir(layout.buildDirectory.dir("generated/component-tools"))
+
+    // Optional compile-time bundling of proprietary QNN HTP v81 + FSR 4.1.1 assets
+    // (pass -PwinlatorFsr4Npu=true -PwinlatorFsr4AssetsDir=<dir>; OFF by default, and
+    // Winlator also supports loading the same directory at runtime from /sdcard/Download/fsr4_npu).
+    def winlatorFsr4Npu = providers.gradleProperty('winlatorFsr4Npu').getOrElse('false') == 'true'
+    def winlatorFsr4AssetsDir = providers.gradleProperty('winlatorFsr4AssetsDir')
+            .orElse(providers.environmentVariable('WINLATOR_FSR4_ASSETS_DIR')).getOrNull()
+    if (winlatorFsr4Npu) {
+        if (!winlatorFsr4AssetsDir) {
+            throw new GradleException('FSR 4 NPU bundling (-PwinlatorFsr4Npu=true) requires -PwinlatorFsr4AssetsDir=<dir> (or WINLATOR_FSR4_ASSETS_DIR)')
+        }
+        def fsr4Root = file(winlatorFsr4AssetsDir)
+        def fsr4Out = layout.buildDirectory.dir('generated/wlfsr4')
+        def wlFsr4Jni = tasks.register('wlFsr4Jni', Sync) {
+            from(new File(fsr4Root, 'jni/arm64-v8a')) {
+                include 'libQnnHtp.so', 'libQnnHtpV81Stub.so', 'libQairtHtpV81Stub.so', 'libQnnSystem.so'
+            }
+            into fsr4Out.map { it.dir('jni/arm64-v8a') }
+        }
+        def wlFsr4Assets = tasks.register('wlFsr4Assets', Sync) {
+            into fsr4Out.map { it.dir('assets/fsr4') }
+            from(new File(fsr4Root, '1080')) {
+                include 'performance/pass-00.spv', 'performance/pass-01-npu.spv', 'performance/pass-28.spv', 'performance/initializers.bin'
+                include 'ultraperf/pass-00.spv', 'ultraperf/pass-01-npu.spv', 'ultraperf/pass-28.spv', 'ultraperf/initializers.bin'
+                into '1080'
+            }
+            from(new File(fsr4Root, 'v81')) {
+                include 'nf4_k1h.bin', 'nf4up_k1h.bin'
+                into 'v81'
+            }
+            from(new File(fsr4Root, 'adsp')) {
+                include 'libQnnHtpV81.so', 'libQnnHtpV81Skel.so', 'libQairtHtpV81Skel.so', 'libqnnhtpv81.cat', 'libqairthtpv81.cat'
+                into 'adsp'
+            }
+        }
+        sourceSets.main.jniLibs.srcDir(wlFsr4Jni.map { it.destinationDir.parentFile })
+        sourceSets.main.assets.srcDir(wlFsr4Assets.map { it.destinationDir.parentFile })
+    }
     namespace 'com.winlator.cmod'
     // Keep compileSdk from your current config. If you want to match Termux-X11, you could set to 34.
     compileSdk 35

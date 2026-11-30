@@ -41,6 +41,7 @@ data class OnboardingComponent @JvmOverloads constructor(
 )
 
 interface OnboardingCallbacks {
+    fun onOpenServers()
     fun onInstall(componentId: String)
     fun onRemove(componentId: String)
     fun onInstallBundledRuntime()

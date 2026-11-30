@@ -129,6 +129,19 @@ public class OnboardingActivity extends AppCompatActivity {
                 componentManagerMode,
                 new OnboardingCallbacks() {
                     @Override
+                    public void onOpenServers() {
+                        if (installBusy) return;
+                        com.winlator.cmod.ui.ThemedAlertHost.actions(OnboardingActivity.this, "Component source", java.util.Arrays.asList(
+                                new com.winlator.cmod.ui.ThemedAlertHost.ActionItem("StevenMXZ (Default)", () -> selectContentsSource(ContentsManager.REMOTE_PROFILES)),
+                                new com.winlator.cmod.ui.ThemedAlertHost.ActionItem("Nicholasx417 (3.1)", () -> selectContentsSource(ContentsManager.REMOTE_PROFILES_NICHOLASX417)),
+                                new com.winlator.cmod.ui.ThemedAlertHost.ActionItem("The412Banner", () -> selectContentsSource(ContentsManager.REMOTE_PROFILES_THE412BANNER)),
+                                new com.winlator.cmod.ui.ThemedAlertHost.ActionItem("Custom URL", () -> com.winlator.cmod.ui.ThemedAlertHost.prompt(
+                                        OnboardingActivity.this, "Component catalog URL", preferences.getString("downloadable_contents_url", ContentsManager.REMOTE_PROFILES),
+                                        "Load", thisUrl -> selectContentsSource(thisUrl)))
+                        ));
+                    }
+
+                    @Override
                     public void onInstall(@NonNull String componentId) {
                         ComponentItem item = findComponent(componentId);
                         if (item != null) installComponent(item);
@@ -281,16 +294,34 @@ public class OnboardingActivity extends AppCompatActivity {
         });
     }
 
+    private void selectContentsSource(String value) {
+        if (installBusy) return;
+        try {
+            loadCatalog(ContentsManager.normalizeRemoteProfilesUrl(value));
+        } catch (IllegalArgumentException error) {
+            Toast.makeText(this, "Enter an HTTPS catalog URL.", Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void loadCatalog() {
+        loadCatalog(preferences.getString("downloadable_contents_url", ContentsManager.REMOTE_PROFILES));
+    }
+
+    private void loadCatalog(String url) {
         io.execute(() -> {
             try {
-                String url = preferences.getString("downloadable_contents_url", ContentsManager.REMOTE_PROFILES);
                 try (Response response = http.newCall(new Request.Builder().url(url).build()).execute()) {
                     if (response.isSuccessful() && response.body() != null) {
-                        contentsManager.setRemoteProfiles(response.body().string());
+                        String json = response.body().string();
+                        new org.json.JSONArray(json);
+                        contentsManager.setRemoteProfiles(json);
+                        preferences.edit().putString("downloadable_contents_url", url).apply();
+                    } else {
+                        throw new IOException("HTTP " + response.code());
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception error) {
+                runOnUiThread(() -> Toast.makeText(this, "Could not load component source. Keeping the previous catalog.", Toast.LENGTH_LONG).show());
             }
             contentsManager.syncContents();
             rebuildCatalog();

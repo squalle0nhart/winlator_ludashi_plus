@@ -117,6 +117,12 @@ private val sections = listOf(
 
 @Composable
 private fun Sidebar(state: ModernSidebarController) {
+    LaunchedEffect(state.opened, state.selected) {
+        while (state.opened && (state.selected == R.id.LLSubGraphics || state.selected == R.id.LLSubFPS)) {
+            kotlinx.coroutines.delay(500L)
+            state.refresh()
+        }
+    }
     Surface(Modifier.fillMaxSize().padding(start = 6.dp, top = 10.dp, end = 10.dp, bottom = 10.dp).pointerInput(Unit) { },
         shape = WinZShapes.ExtraLarge, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, hairlineColor()), shadowElevation = 8.dp) {
         Row(Modifier.fillMaxSize()) {
@@ -162,8 +168,13 @@ private fun Sidebar(state: ModernSidebarController) {
                         Text(stringResource(section.label),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold)
-                        if (panel == R.id.LLSubGraphics)
+                        if (panel == R.id.LLSubGraphics) {
+                            Fsr4NpuCard(state, revision)
                             RuntimeStatusCard(state.activity.sidebarRuntimeStatusRows)
+                        }
+                        if (panel == R.id.LLSubFPS) {
+                            Fsr4NpuCard(state, revision)
+                        }
                         if (panel == R.id.LLSubScreen) FullscreenModeSelector(state)
                         if (source is ViewGroup)
                             LegacyFields(source, revision, true, state::refresh,
@@ -324,6 +335,341 @@ private fun FullscreenModeSelector(state: ModernSidebarController) {
                         label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
                         modifier = Modifier.weight(1f)
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fsr4NpuCard(state: ModernSidebarController, revision: Int) {
+    val mgr = com.winlator.cmod.core.Fsr4NpuManager::class.java
+    @Suppress("UNUSED_VARIABLE") val _keep = mgr
+    val status = remember(revision) { state.activity.fsr4NpuLiveStatus }
+    val launchMode = remember(revision) { state.activity.fsr4NpuSessionLaunchMode }
+    val savedMode = remember(revision) { state.activity.fsr4NpuSavedMode }
+    val sessionActive = launchMode != "off"
+    val spoofSavedOn = com.winlator.cmod.core.Fsr4NpuManager.usesNvidiaSpoof(savedMode)
+    val launchUsesNv = com.winlator.cmod.core.Fsr4NpuManager.usesNvidiaSpoof(launchMode)
+    val needsRestart = launchMode != savedMode
+    val isNpuBackend = com.winlator.cmod.core.Fsr4NpuManager.isNpuBackend(status.engine)
+    val isXess3 = status.engine == com.winlator.cmod.core.Fsr4NpuManager.BACKEND_XESS3_GPU
+    val isFallback = status.backendTag.contains("fallback", ignoreCase = true) ||
+        status.backendTag.contains("warmup", ignoreCase = true)
+
+    val badgeText: String
+    val badgeColor: Color
+    when {
+        !sessionActive || !status.enabled -> {
+            badgeText = "OFF"
+            badgeColor = MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        status.active && !isFallback -> {
+            badgeText = "ON \u2022 ${status.backendTag}"
+            badgeColor = Color(0xFF81C995)
+        }
+        status.active -> {
+            badgeText = "FALLBACK \u2022 ${status.backendTag}"
+            badgeColor = MaterialTheme.colorScheme.tertiary
+        }
+        else -> {
+            badgeText = "STANDBY \u2022 ${status.backendTag}"
+            badgeColor = MaterialTheme.colorScheme.tertiary
+        }
+    }
+
+    val backendRows = listOf(
+        listOf(
+            com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR3_GPU to "FSR 3.1",
+            com.winlator.cmod.core.Fsr4NpuManager.BACKEND_XESS3_GPU to "XeSS 3.0",
+            com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR4_0_NPU to "4.0 NPU"
+        ),
+        listOf(
+            com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR4_1_LITE_GPU to "4.1 Lite GPU",
+            com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR4_1_FULL_GPU to "4.1 Full GPU",
+            com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR4_1_LITE_NPU to "4.1 Lite NPU"
+        )
+    )
+
+    Surface(
+        shape = WinZShapes.Medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, hairlineColor())
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Upscaler \u2022 ${com.winlator.cmod.core.Fsr4NpuManager.backendDisplayName(status.engine)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = badgeColor
+                    )
+                }
+                Switch(
+                    checked = sessionActive && status.enabled,
+                    enabled = sessionActive,
+                    onCheckedChange = { enabled ->
+                        state.activity.setFsr4NpuLiveEnabled(enabled)
+                        state.refresh()
+                    }
+                )
+            }
+
+            // Live mid-game multi-backend switcher
+            backendRows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { (id, label) ->
+                        val selected = status.engine == id ||
+                            (id == com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR4_1_LITE_NPU &&
+                                status.engine == com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR4_1_FULL_NPU)
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                state.activity.setFsr4NpuLiveEngine(id)
+                                state.refresh()
+                            },
+                            label = { Text(label, maxLines = 1, fontSize = 10.sp, overflow = TextOverflow.Ellipsis) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // Live NPU Sync vs Async selector (shown for NPU backends)
+            if (isNpuBackend) {
+                val isSync = status.npuSync == com.winlator.cmod.core.Fsr4NpuManager.SYNC_SYNC
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = isSync,
+                        onClick = {
+                            state.activity.setFsr4NpuLiveSync(com.winlator.cmod.core.Fsr4NpuManager.SYNC_SYNC)
+                            state.refresh()
+                        },
+                        label = { Text("NPU Sync (Low Lat)", maxLines = 1, fontSize = 10.sp) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = !isSync,
+                        onClick = {
+                            state.activity.setFsr4NpuLiveSync(com.winlator.cmod.core.Fsr4NpuManager.SYNC_ASYNC)
+                            state.refresh()
+                        },
+                        label = { Text("NPU Async (Pipe)", maxLines = 1, fontSize = 10.sp) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Live RCAS Sharpness slider (FSR 3.1 / FSR 4.0 / FSR 4.1)
+            if (sessionActive && !isXess3) {
+                var sharpUi by remember(status.sharpnessPct) { mutableFloatStateOf(status.sharpnessPct.toFloat()) }
+                Column(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("RCAS Sharpness", style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            if (sharpUi.toInt() == 0) "Off" else "${sharpUi.toInt()}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Slider(
+                        value = sharpUi,
+                        onValueChange = { sharpUi = it },
+                        onValueChangeFinished = {
+                            state.activity.setFsr4LiveSharpnessPct(sharpUi.toInt())
+                            state.refresh()
+                        },
+                        valueRange = 0f..100f
+                    )
+                }
+            }
+
+            HorizontalDivider(color = hairlineColor())
+
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "NVIDIA / DLSS Spoof",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        when {
+                            needsRestart && !spoofSavedOn -> "No NVIDIA Spoof (XeSS/FSR 2/3) \u2022 relaunch game"
+                            needsRestart && spoofSavedOn -> "RTX 2060 / DLSS Spoof saved \u2022 relaunch game"
+                            launchUsesNv -> "RTX 2060 / DLSS Device (Active)"
+                            sessionActive -> "No GPU Spoof (XeSS / FSR 2/3 Active)"
+                            else -> "Normal Device Mode (No Spoofing)"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (needsRestart) MaterialTheme.colorScheme.tertiary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = spoofSavedOn,
+                    onCheckedChange = { enableSpoof ->
+                        state.activity.setFsr4NpuSpoofEnabled(enableSpoof)
+                        state.refresh()
+                    }
+                )
+            }
+
+            if (!sessionActive) {
+                Text(
+                    if (spoofSavedOn) "DLSS Spoof enabled \u2014 relaunch game to unlock DLSS & multi-backend upscaler."
+                    else if (savedMode != "off") "XeSS / FSR 2/3 upscaler saved \u2014 relaunch game."
+                    else "Running in Normal Device Mode (no GPU/DLSS spoofing).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                // Live Telemetry HUD rows
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Backend", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        if (!status.enabled) "Off (Bypassed)" else status.backendTag,
+                        Modifier.weight(1.7f),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = when {
+                            !status.enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                            status.active && !isFallback -> Color(0xFF81C995)
+                            else -> MaterialTheme.colorScheme.tertiary
+                        }
+                    )
+                }
+
+                if (status.active && status.renderRes.isNotBlank() && status.outputRes.isNotBlank()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Scale", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "${status.renderRes} \u2192 ${status.outputRes}",
+                            Modifier.weight(1.7f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
+                if (status.active) {
+                    val timingParts = mutableListOf<String>()
+                    if (status.gpuUs > 0) timingParts.add(String.format(java.util.Locale.ENGLISH, "GPU %.2f ms", status.gpuUs / 1000.0f))
+                    if (status.htpUs > 0) timingParts.add(String.format(java.util.Locale.ENGLISH, "NPU %.2f ms", status.htpUs / 1000.0f))
+                    val timingText = if (timingParts.isNotEmpty()) timingParts.joinToString(" \u2022 ")
+                    else if (status.npuActive) "NPU Active" else "GPU Active"
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Time", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            timingText,
+                            Modifier.weight(1.7f),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF81C995)
+                        )
+                    }
+                }
+
+                val qualityText = if (!status.enabled) {
+                    "Off (Bypassed)"
+                } else if (status.active && status.quality.isNotBlank()) {
+                    status.quality
+                } else {
+                    "Standby (enable DLSS / XeSS / FSR in game)"
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Preset", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        qualityText,
+                        Modifier.weight(1.7f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (status.active && status.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary
+                    )
+                }
+
+                if (status.active && status.api.isNotBlank() && status.api != "None") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Hook", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            status.api,
+                            Modifier.weight(1.7f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                val layerText = if (status.layerLoaded) {
+                    val drv = if (status.driverName.isNotBlank()) status.driverName else "Vulkan"
+                    val ahb = when (status.ahbMode) {
+                        "zc", "zc_avail" -> "ZC"
+                        "staging", "staging_avail" -> "Staging"
+                        "gpu_only" -> "GPU"
+                        else -> ""
+                    }
+                    if (ahb.isNotEmpty()) "$drv \u2022 $ahb" else drv
+                } else {
+                    "Not loaded yet"
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Layer", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        layerText,
+                        Modifier.weight(1.7f),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = if (status.layerLoaded) Color(0xFF81C995) else MaterialTheme.colorScheme.tertiary
+                    )
+                }
+
+                if (status.active && isFallback && status.reason.isNotBlank()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Note", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            status.reason,
+                            Modifier.weight(1.7f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                    }
+                } else if (!status.active && status.layerLoaded && status.npuState.isNotBlank() && isNpuBackend) {
+                    val npuHint = when (status.npuState) {
+                        "ready" -> "Ready"
+                        "cached" -> "Cached (ready)"
+                        "compiling" -> "Compiling HTP graph (one-time)..."
+                        "ready_to_compile" -> "Ready (compiles on 1st use)"
+                        "failed" -> "Init failed (${status.reason})"
+                        else -> status.npuState
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("NPU", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            npuHint,
+                            Modifier.weight(1.7f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (status.npuState == "failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

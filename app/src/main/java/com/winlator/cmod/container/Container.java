@@ -200,6 +200,42 @@ public class Container {
         return "1".equals(getExtra("displayXBackPressure", "0"));
     }
 
+    public String getFsr4NpuMode() {
+        return com.winlator.cmod.core.Fsr4NpuManager.normalizeMode(getExtra("fsr4NpuMode", "off"));
+    }
+    public void setFsr4NpuMode(String mode) {
+        putExtra("fsr4NpuMode", com.winlator.cmod.core.Fsr4NpuManager.normalizeMode(mode));
+    }
+    public String getFsr4NpuPower() {
+        return com.winlator.cmod.core.Fsr4NpuManager.normalizePower(getExtra("fsr4NpuPower", "turbo"));
+    }
+    public void setFsr4NpuPower(String power) {
+        putExtra("fsr4NpuPower", com.winlator.cmod.core.Fsr4NpuManager.normalizePower(power));
+    }
+    public String getFsr4NpuEngine() {
+        return com.winlator.cmod.core.Fsr4NpuManager.normalizeEngine(getExtra("fsr4NpuEngine", com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR4_1_LITE_GPU));
+    }
+    public void setFsr4NpuEngine(String engine) {
+        putExtra("fsr4NpuEngine", com.winlator.cmod.core.Fsr4NpuManager.normalizeEngine(engine));
+    }
+    public String getFsr4NpuSync() {
+        return com.winlator.cmod.core.Fsr4NpuManager.normalizeNpuSync(getExtra("fsr4NpuSync", com.winlator.cmod.core.Fsr4NpuManager.SYNC_ASYNC));
+    }
+    public void setFsr4NpuSync(String sync) {
+        putExtra("fsr4NpuSync", com.winlator.cmod.core.Fsr4NpuManager.normalizeNpuSync(sync));
+    }
+    public int getFsr4Sharpness() {
+        try {
+            return com.winlator.cmod.core.Fsr4NpuManager.normalizeSharpnessPct(
+                    Integer.parseInt(getExtra("fsr4Sharpness", String.valueOf(com.winlator.cmod.core.Fsr4NpuManager.DEFAULT_SHARPNESS_PCT))));
+        } catch (NumberFormatException ignored) {
+            return com.winlator.cmod.core.Fsr4NpuManager.DEFAULT_SHARPNESS_PCT;
+        }
+    }
+    public void setFsr4Sharpness(int pct) {
+        putExtra("fsr4Sharpness", String.valueOf(com.winlator.cmod.core.Fsr4NpuManager.normalizeSharpnessPct(pct)));
+    }
+
     public String getDisplayXPresentMode() {
         String value = getExtra("displayXPresentMode", null);
         if (value == null || value.isEmpty())

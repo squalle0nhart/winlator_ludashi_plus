@@ -42,6 +42,22 @@
         <item>WineD3D</item>
         <item>DXVK+VKD3D</item>
     </string-array>
+    <string-array name="fsr4_npu_mode_entries">
+        <item>Off (Normal Device)</item>
+        <item>XeSS / FSR 2 / FSR 3 -> FSR 4 (No GPU Spoof)</item>
+        <item>DLSS + XeSS + FSR -> FSR 4 (NVIDIA RTX Spoof)</item>
+        <item>Auto (DLSS + XeSS + FSR -> NPU, RTX Spoof)</item>
+        <item>Native FSR 4 + XeSS/FSR (RDNA 4 Spoof)</item>
+        <item>Ultra Performance (3x NPU, RTX Spoof)</item>
+    </string-array>
+    <string-array name="fsr4_npu_mode_values">
+        <item>off</item>
+        <item>xess_fsr</item>
+        <item>dlss</item>
+        <item>auto</item>
+        <item>native</item>
+        <item>ultraperf</item>
+    </string-array>
     <string-array name="ddrawrapper_entries">
         <item>CnC-DDraw</item>
         <item>Dd7To9</item>

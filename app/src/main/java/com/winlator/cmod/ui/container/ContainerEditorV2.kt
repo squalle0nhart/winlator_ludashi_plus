@@ -86,6 +86,7 @@ import com.winlator.cmod.ui.settings.DriverOption
 import com.winlator.cmod.ui.settings.DxvkAsyncMode
 import com.winlator.cmod.ui.settings.EnvironmentVariablesEditor
 import com.winlator.cmod.ui.settings.FrameGenerationSettings
+import com.winlator.cmod.ui.settings.Fsr4NpuSettingsCard
 import com.winlator.cmod.ui.settings.SettingChoice
 import com.winlator.cmod.ui.settings.SettingDriverChoice
 import com.winlator.cmod.ui.settings.SettingInstallChoice
@@ -206,6 +207,21 @@ private class ContainerEditorStateV2(
     )
     var frameGenFlowScale by mutableIntStateOf(
         (editing?.getExtra("frameGenFlowScale", "70") ?: "70").toIntOrNull()?.coerceIn(25, 100) ?: 70
+    )
+    var fsr4NpuMode by mutableStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.normalizeMode(editing?.fsr4NpuMode ?: com.winlator.cmod.core.Fsr4NpuManager.MODE_OFF)
+    )
+    var fsr4NpuPower by mutableStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.normalizePower(editing?.fsr4NpuPower ?: com.winlator.cmod.core.Fsr4NpuManager.POWER_TURBO)
+    )
+    var fsr4NpuEngine by mutableStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.normalizeEngine(editing?.fsr4NpuEngine ?: com.winlator.cmod.core.Fsr4NpuManager.BACKEND_FSR4_1_LITE_GPU)
+    )
+    var fsr4NpuSync by mutableStateOf(
+        com.winlator.cmod.core.Fsr4NpuManager.normalizeNpuSync(editing?.fsr4NpuSync ?: com.winlator.cmod.core.Fsr4NpuManager.SYNC_ASYNC)
+    )
+    var fsr4Sharpness by mutableIntStateOf(
+        editing?.fsr4Sharpness ?: com.winlator.cmod.core.Fsr4NpuManager.DEFAULT_SHARPNESS_PCT
     )
 
     var graphicsDriver by mutableStateOf(
@@ -345,7 +361,7 @@ private class ContainerEditorStateV2(
         displayServer, renderer, rendererPresentMode, rendererDriver, filterMode, surfaceFormat, trueDisplayX,
         displayXPerformanceMode, displayXPresentAtRefreshRate, displayXPresentMode, displayXDynamicRange,
         displayXPrecisePresentation, frameGenEngine, frameGenEnabled, frameGenMultiplier,
-        frameGenTargetRate, frameGenFlowScale, graphicsDriver, freedrenoVersion, graphicsConfig,
+        frameGenTargetRate, frameGenFlowScale, fsr4NpuMode, fsr4NpuPower, fsr4NpuEngine, fsr4NpuSync, fsr4Sharpness, graphicsDriver, freedrenoVersion, graphicsConfig,
         wrapper, wrapperConfig, emulator, fexVersion, boxVersion, fexPreset, boxPreset, exclusive, xinput, dinput,
         forceSsbs, syncCpu, startup, openGlDefaultInitialized, autoMesaGlVersionOverride, envVars,
         cpu64.joinToString(), cpu32.joinToString(), components.entries.sortedBy { it.key }.joinToString()
@@ -499,6 +515,11 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
         container.putExtra("frameGenMultiplier", state.frameGenMultiplier.toString())
         container.putExtra("frameGenTargetRate", state.frameGenTargetRate.toString())
         container.putExtra("frameGenFlowScale", state.frameGenFlowScale.toString())
+        container.setFsr4NpuMode(state.fsr4NpuMode)
+        container.setFsr4NpuPower(state.fsr4NpuPower)
+        container.setFsr4NpuEngine(state.fsr4NpuEngine)
+        container.setFsr4NpuSync(state.fsr4NpuSync)
+        container.setFsr4Sharpness(state.fsr4Sharpness)
         container.setDXWrapper(state.wrapper)
         container.setDXWrapperConfig(state.wrapperConfig)
         container.setBuiltinDecoder(state.builtinDecoder)
@@ -602,6 +623,11 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                     .put("frameGenMultiplier", state.frameGenMultiplier.toString())
                     .put("frameGenTargetRate", state.frameGenTargetRate.toString())
                     .put("frameGenFlowScale", state.frameGenFlowScale.toString())
+                    .put("fsr4NpuMode", state.fsr4NpuMode)
+                    .put("fsr4NpuPower", state.fsr4NpuPower)
+                    .put("fsr4NpuEngine", state.fsr4NpuEngine)
+                    .put("fsr4NpuSync", state.fsr4NpuSync)
+                    .put("fsr4Sharpness", state.fsr4Sharpness.toString())
                     .put("openGlDefaultInitialized", if (state.openGlDefaultInitialized) "1" else "0")
                     .put("autoMesaGlVersionOverride", if (state.autoMesaGlVersionOverride) "1" else "0"))
             }
@@ -939,6 +965,18 @@ private fun ContainerCategoryV2(
                     onFlowScaleChanged = { s.frameGenFlowScale = it },
                 )
             }
+            Fsr4NpuSettingsCard(
+                mode = s.fsr4NpuMode,
+                power = s.fsr4NpuPower,
+                engine = s.fsr4NpuEngine,
+                npuSync = s.fsr4NpuSync,
+                sharpnessPct = s.fsr4Sharpness,
+                onModeChanged = { s.fsr4NpuMode = it },
+                onPowerChanged = { s.fsr4NpuPower = it },
+                onEngineChanged = { s.fsr4NpuEngine = it },
+                onNpuSyncChanged = { s.fsr4NpuSync = it },
+                onSharpnessChanged = { s.fsr4Sharpness = it },
+            )
             SettingsCard {
                 SettingChoice(
                     uiStr(R.string.graphics_driver),

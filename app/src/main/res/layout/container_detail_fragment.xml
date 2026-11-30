@@ -288,6 +288,20 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/TVFsr4NpuLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:text="@string/fsr4_npu" />
+            <Spinner
+                android:id="@+id/SFsr4NpuMode"
+                style="@style/ComboBoxCompact"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="@drawable/combo_box_no_arrow_dark"
+                android:entries="@array/fsr4_npu_mode_entries" />
+
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingTop="8dp"

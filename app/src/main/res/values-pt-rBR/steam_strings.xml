@@ -137,4 +137,7 @@
     <string name="steam_store_downloads_help">Downloads ativos e pausados</string>
     <string name="steam_store_location">Local de download</string>
     <string name="steam_store_features">Recursos</string>
+    <string name="steam_download_custom">Personalizado</string>
+    <string name="steam_download_limit">Limite de download (MB/s)</string>
+    <string name="steam_download_limit_help">0 = sem limite. Aplicado ao próximo download; 1 MB = 1.000.000 bytes.</string>
 </resources>

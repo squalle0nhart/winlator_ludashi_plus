@@ -228,6 +228,24 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:text="@string/fsr4_npu"
+                android:textColor="@color/ui_text_muted"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/SFsr4NpuMode"
+                style="@style/ComboBox"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="5dp"
+                android:entries="@array/fsr4_npu_mode_entries"
+                android:spinnerMode="dialog" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="Renderer"
                 android:textColor="@color/ui_text_muted"
                 android:textSize="12sp"
